@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+jinja2
+asyncssh
+aiosqlite
+python-multipart
+aiofiles

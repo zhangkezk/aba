@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}日志下载助手{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/htmx.min.js"></script>
+    <script>
+        // Enable script execution in HTMX-swapped content
+        htmx.config.allowScriptTags = true;
+    </script>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+            </svg>
+            日志下载助手
+        </a>
+        <div class="navbar-links">
+            <a href="/servers" {% if active_page == 'servers' %}class="active"{% endif %}>服务器管理</a>
+            <a href="/query" {% if active_page == 'query' %}class="active"{% endif %}>日志查询</a>
+            <a href="/download" {% if active_page == 'download' %}class="active"{% endif %}>下载任务</a>
+        </div>
+    </nav>
+
+    <main id="content" class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        Log Download Assistant &copy; 2026
+    </footer>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{# Download progress page / fragment #}
+{% if tasks %}
+<div id="download-progress-block">
+    {% if not poll and active_page == 'download' %}
+    <h1 style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">下载任务</h1>
+    {% endif %}
+    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">下载任务</h3>
+
+    {% for task in tasks %}
+    <div class="download-item">
+        <div class="info">
+            <strong>{{ task.server_name }}</strong>
+            <span class="tag ml-8">{{ task.server_ip }}</span>
+            <span class="text-sm text-muted ml-8">{{ task.filename }}</span>
+            <div class="progress-bar" style="margin-top: 8px;">
+                <div class="progress-bar-fill
+                    {% if task.status == 'completed' %}success{% endif %}
+                    {% if task.status == 'failed' %}error{% endif %}"
+                    style="width: {% if task.status == 'completed' %}100{% elif task.status == 'failed' %}100{% else %}50{% endif %}%;">
+                </div>
+            </div>
+        </div>
+        <div class="status">
+            {% if task.status == 'pending' %}
+            <span class="spinner"></span>
+            <span class="text-muted">等待中</span>
+            {% elif task.status == 'running' %}
+            <span class="spinner"></span>
+            <span class="text-muted">下载中...</span>
+            {% elif task.status == 'completed' %}
+            <span style="color: var(--color-success);">✅</span>
+            <a href="/api/download/{{ task.task_id }}" class="btn btn-primary btn-sm" download>
+                📥 下载
+            </a>
+            {% elif task.status == 'failed' %}
+            <span style="color: var(--color-error);" title="{{ task.error }}">❌</span>
+            <span class="text-sm text-muted">失败</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    {% set all_done = tasks|selectattr('status', 'in', ['completed', 'failed'])|list|length == tasks|length %}
+    {% if not all_done and poll %}
+    <div hx-get="/api/download/progress" hx-trigger="every 2s" hx-target="#download-progress-block" hx-swap="outerHTML"></div>
+    <p class="text-sm text-muted" style="text-align: center; margin-top: 8px;">自动刷新中...</p>
+    {% elif all_done and poll %}
+    <p style="text-align: center; color: var(--color-success); margin-top: 8px;">✅ 所有下载任务已完成</p>
+    {% endif %}
+</div>
+{% else %}
+<div style="text-align: center; padding: 40px; color: var(--color-text-secondary);">
+    <div style="font-size: 48px; margin-bottom: 16px;">📥</div>
+    <p>暂无下载任务</p>
+    <p class="text-sm">在日志查询页面选择文件后开始下载</p>
+</div>
+{% endif %}

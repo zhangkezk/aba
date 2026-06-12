@@ -1,0 +1,19 @@
+﻿离线部署说明
+
+文件结构:
+  python-3.10.11-amd64.exe  <-- 从 python.org 下载，拖到此目录
+  wheels/                    <-- Python 依赖包（已包含）
+  app/                       <-- 应用代码
+  downloads/                 <-- 下载目录
+  requirements.txt           <-- 依赖列表
+  安装依赖.bat               <-- 双击安装
+  启动服务.bat               <-- 双击启动
+
+部署步骤:
+  1. 下载 python-3.10.11-amd64.exe 放到此目录，双击安装（勾选 Add Python to PATH）
+  2. 双击 安装依赖.bat
+  3. 双击 启动服务.bat
+  4. 浏览器打开 http://localhost:8000
+
+防火墙（局域网访问）:
+  netsh advfirewall firewall add rule name=\"LogAssistant\" dir=in action=allow protocol=TCP localport=8000

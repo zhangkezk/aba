@@ -1,0 +1,5 @@
+aba.db
+downloads/
+__pycache__/
+*.pyc
+.idea/

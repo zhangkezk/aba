@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}日志查询 - 日志下载助手{% endblock %}
+
+{% block content %}
+<h1 style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">日志查询</h1>
+
+<div style="display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start;">
+    {# Left panel: server selection + time range #}
+    <div class="card" style="position: sticky; top: 72px;">
+        <div class="card-header">选择服务器</div>
+
+        <form id="query-form" hx-post="/api/query" hx-target="#results-area" hx-swap="innerHTML">
+            {# Server checkboxes #}
+            <div id="server-checkbox-block">
+                {% block server_checkbox_block %}
+                {% if servers %}
+                <div class="checkbox-group" style="max-height: 260px; overflow-y: auto;">
+                    {% for s in servers %}
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="server_ids" value="{{ s.id }}">
+                        <span>
+                            <strong>{{ s.name }}</strong>
+                            <span class="text-sm text-muted"> — {{ s.ip }}</span>
+                            <br>
+                            <span class="text-sm text-muted" style="font-size: 11px;">{{ s.log_path }}</span>
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-muted" style="padding: 20px; text-align: center;">
+                    暂无服务器，请先<a href="/servers">添加服务器</a>
+                </div>
+                {% endif %}
+                {% endblock %}
+            </div>
+
+            {# Time range selection #}
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border);">
+                <div class="form-label" style="margin-bottom: 8px;">时间范围</div>
+
+                {# Presets #}
+                <div class="preset-group" style="margin-bottom: 12px;">
+                    <button type="button" class="preset-btn active" data-preset="10m"
+                        onclick="selectPreset(this, '10m')">最近 10 分钟</button>
+                    <button type="button" class="preset-btn" data-preset="30m"
+                        onclick="selectPreset(this, '30m')">最近 30 分钟</button>
+                    <button type="button" class="preset-btn" data-preset="1h"
+                        onclick="selectPreset(this, '1h')">最近 1 小时</button>
+                </div>
+
+                <input type="hidden" name="preset" id="preset-input" value="10m">
+
+                {# Custom range #}
+                <div id="custom-range" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">开始时间</label>
+                        <input type="datetime-local" class="form-input" id="custom-start">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">结束时间</label>
+                        <input type="datetime-local" class="form-input" id="custom-end">
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-secondary btn-sm" style="width: 100%; margin-bottom: 12px;"
+                    id="custom-range-toggle" onclick="toggleCustomRange()">
+                    📅 自定义时间段
+                </button>
+
+                {# Concurrency #}
+                <div class="form-group">
+                    <label class="form-label">并发数</label>
+                    <select name="concurrency" class="form-input" style="width: 100%;">
+                        <option value="4" selected>4 (推荐)</option>
+                        <option value="8">8</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 12px;"
+                {% if not servers %}disabled{% endif %}>
+                <span class="htmx-indicator spinner"></span>
+                🔍 开始查询
+            </button>
+        </form>
+    </div>
+
+    {# Right panel: results #}
+    <div id="results-area">
+        <div style="text-align: center; padding: 60px 20px; color: var(--color-text-secondary);">
+            <div style="font-size: 48px; margin-bottom: 16px;">🔍</div>
+            <p>选择左侧的服务器和时间范围，点击"开始查询"</p>
+            <p class="text-sm">系统将自动检测内容有变更的日志文件</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function selectPreset(btn, preset) {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('preset-input').value = preset;
+    document.getElementById('start-time-input').value = '';
+    document.getElementById('end-time-input').value = '';
+    document.getElementById('custom-range').style.display = 'none';
+}
+
+function toggleCustomRange() {
+    var range = document.getElementById('custom-range');
+    var presetInput = document.getElementById('preset-input');
+    if (range.style.display === 'none' || range.style.display === '') {
+        range.style.display = 'block';
+        presetInput.value = '';
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        // Set default custom range
+        var now = new Date();
+        var halfHourAgo = new Date(now.getTime() - 30 * 60 * 1000);
+        document.getElementById('custom-start').value = toLocalISOString(halfHourAgo);
+        document.getElementById('custom-end').value = toLocalISOString(now);
+    } else {
+        range.style.display = 'none';
+        document.getElementById('preset-input').value = '10m';
+        document.querySelector('.preset-btn[data-preset="10m"]').classList.add('active');
+    }
+}
+
+function toLocalISOString(date) {
+    var tzOffset = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - tzOffset).toISOString().slice(0, 16);
+}
+
+// Sync custom inputs to hidden fields before submit
+document.getElementById('query-form').addEventListener('htmx:configRequest', function(evt) {
+    var customStart = document.getElementById('custom-start').value;
+    var customEnd = document.getElementById('custom-end').value;
+    // Send local time strings directly (not UTC)
+    if (customStart) {
+        evt.detail.parameters['start_time_str'] = customStart + ':00';
+    }
+    if (customEnd) {
+        evt.detail.parameters['end_time_str'] = customEnd + ':00';
+    }
+});
+</script>
+{% endblock %}

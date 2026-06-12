@@ -1,0 +1,114 @@
+{# Query results fragment — replaces #results-area #}
+<div>
+    <div class="flex-between mb-16">
+        <div>
+            <strong>查询结果</strong>
+            <span class="text-sm text-muted ml-8">
+                时间范围: {{ start_time }} ~ {{ end_time }} | 共 {{ results|length }} 台服务器
+            </span>
+        </div>
+        <div>
+            <button class="btn btn-secondary btn-sm" onclick="selectAllFiles(true)">全选</button>
+            <button class="btn btn-secondary btn-sm" onclick="selectAllFiles(false)">取消全选</button>
+        </div>
+    </div>
+
+    {# Per-server results #}
+    {% for r in results %}
+    <div class="server-result">
+        <div class="server-result-header">
+            <span>
+                {% if not r.success %}
+                <span class="status-dot error"></span>
+                {% elif r.no_matches %}
+                <span class="status-dot empty"></span>
+                {% else %}
+                <span class="status-dot success"></span>
+                {% endif %}
+                {{ r.server_name }}
+                <span class="tag ml-8">{{ r.server_ip }}</span>
+            </span>
+            <span class="text-sm text-muted">
+                {% if r.success and not r.no_matches %}
+                {{ r.matched_files|length }} 个文件
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="server-result-body">
+            {% if not r.success %}
+            <div class="alert alert-error">
+                ❌ {{ r.error }}
+            </div>
+            {% elif r.no_matches %}
+            <div class="alert alert-warning">
+                ⚠️ 没有符合条件的日志文件
+            </div>
+            {% if r.last10_output %}
+            <p class="text-sm text-muted" style="margin-top: 8px; margin-bottom: 4px;">日志目录下最近的文件：</p>
+            <pre class="log-output">{{ r.last10_output }}</pre>
+            {% endif %}
+            {% else %}
+            <ul class="file-list" data-server-id="{{ r.server_id }}" data-server-name="{{ r.server_name }}" data-server-ip="{{ r.server_ip }}">
+                {% for f in r.matched_files %}
+                <li>
+                    <input type="checkbox" class="file-check" checked
+                        data-server-id="{{ r.server_id }}"
+                        data-server-name="{{ r.server_name }}"
+                        data-server-ip="{{ r.server_ip }}"
+                        data-file-path="{{ f }}">
+                    <span>{{ f.split('/')[-1] }}</span>
+                    <span class="text-sm text-muted" style="margin-left: auto;">{{ f }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    {# Download button #}
+    <form id="download-form"
+        hx-post="/api/download/start"
+        hx-target="#download-area"
+        hx-swap="innerHTML">
+        <input type="hidden" name="start_time" value="{{ start_time }}">
+        <input type="hidden" name="end_time" value="{{ end_time }}">
+        <input type="hidden" name="selections_json" id="selections-json" value="">
+        <button type="button" class="btn btn-primary" style="margin-top: 16px;"
+            onclick="collectAndDownload();">
+            📥 下载勾选的文件
+        </button>
+    </form>
+    <div id="download-area" style="margin-top: 16px;"></div>
+</div>
+
+<script>
+function selectAllFiles(select) {
+    document.querySelectorAll('.file-check').forEach(cb => cb.checked = select);
+}
+
+function collectAndDownload() {
+    // Collect checked files
+    var checked = document.querySelectorAll('.file-check:checked');
+    var selections = [];
+
+    checked.forEach(function(cb) {
+        selections.push({
+            server_id: parseInt(cb.dataset.serverId),
+            server_name: cb.dataset.serverName,
+            server_ip: cb.dataset.serverIp,
+            file_path: cb.dataset.filePath
+        });
+    });
+
+    if (selections.length === 0) {
+        alert('请勾选至少一个文件');
+        return;
+    }
+
+    // Populate hidden field and trigger HTMX submit
+    document.getElementById('selections-json').value = JSON.stringify(selections);
+    htmx.trigger('#download-form', 'submit');
+}
+</script>

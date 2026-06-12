@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}服务器管理 - 日志下载助手{% endblock %}
+
+{% block content %}
+<h1 style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">服务器管理</h1>
+
+<div class="card">
+    <div class="card-header">
+        <span>服务器列表</span>
+        <div class="btn-group">
+            <a href="/api/servers/import/page" class="btn btn-secondary btn-sm">📄 CSV 导入</a>
+            <button class="btn btn-primary btn-sm" onclick="document.getElementById('add-form').classList.toggle('hidden')">
+                ＋ 添加服务器
+            </button>
+        </div>
+    </div>
+
+    {% if import_result %}
+    <div class="alert alert-success">
+        ✅ 导入完成：成功 {{ import_result.success }} 条
+        {% if import_result.skipped %}
+        <br>⚠️ 跳过 {{ import_result.skipped|length }} 行：
+        {% for s in import_result.skipped %}{{ s }}{% if not loop.last %}；{% endif %}{% endfor %}
+        {% endif %}
+        {% if import_result.errors %}
+        <br>❌ 错误 {{ import_result.errors|length }} 行：
+        {% for e in import_result.errors %}{{ e }}{% if not loop.last %}；{% endif %}{% endfor %}
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {# Add form #}
+    <div id="add-form" class="hidden inline-form mb-16">
+        <form hx-post="/api/servers" hx-target="#server-table-block" hx-swap="outerHTML">
+            <div class="form-inline">
+                <div class="form-group">
+                    <label class="form-label">名称 *</label>
+                    <input class="form-input" type="text" name="name" required placeholder="例: web-server-01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">IP 地址 *</label>
+                    <input class="form-input" type="text" name="ip" required placeholder="例: 192.168.1.100">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">用户名 *</label>
+                    <input class="form-input" type="text" name="username" required placeholder="例: root">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">密码 *</label>
+                    <input class="form-input" type="password" name="password" required placeholder="SSH 密码">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">日志路径 *</label>
+                    <input class="form-input" type="text" name="log_path" required placeholder="例: /var/log/app/">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">文件过滤</label>
+                    <input class="form-input" type="text" name="file_filter" placeholder="例: *.log (留空则不过滤)">
+                </div>
+            </div>
+            <div class="btn-group mt-16">
+                <button type="submit" class="btn btn-primary">保存</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('add-form').classList.add('hidden')">取消</button>
+            </div>
+        </form>
+    </div>
+
+    {# Edit form placeholder #}
+    <div id="edit-form-block"></div>
+
+    {# Table #}
+    <div id="server-table-block">
+        {% block server_table_block %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>IP 地址</th>
+                        <th>用户名</th>
+                        <th>日志路径</th>
+                        <th>文件过滤</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if servers %}
+                    {% for s in servers %}
+                    <tr>
+                        <td>{{ s.id }}</td>
+                        <td><strong>{{ s.name }}</strong></td>
+                        <td>{{ s.ip }}</td>
+                        <td>{{ s.username }}</td>
+                        <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="{{ s.log_path }}">{{ s.log_path }}</td>
+                        <td>{{ s.file_filter or '—' }}</td>
+                        <td>
+                            <div class="btn-group">
+                                <button class="btn btn-secondary btn-sm"
+                                    hx-get="/api/servers/{{ s.id }}"
+                                    hx-target="#edit-form-block"
+                                    hx-swap="innerHTML">
+                                    编辑
+                                </button>
+                                <button class="btn btn-danger btn-sm"
+                                    hx-delete="/api/servers/{{ s.id }}"
+                                    hx-target="#server-table-block"
+                                    hx-swap="outerHTML"
+                                    hx-confirm="确定要删除服务器「{{ s.name }}」吗？">
+                                    删除
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align:center; padding: 40px; color: var(--color-text-secondary);">
+                            暂无服务器，请点击"添加服务器"按钮添加
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        {% endblock %}
+    </div>
+</div>
+{% endblock %}
+
+{# Edit form block template (used by hx-get) #}
+{% block edit_form_block %}
+{% if edit_server %}
+<div class="inline-form mb-16">
+    <form hx-put="/api/servers/{{ edit_server.id }}" hx-target="#server-table-block" hx-swap="outerHTML">
+        <div class="form-inline">
+            <div class="form-group">
+                <label class="form-label">名称 *</label>
+                <input class="form-input" type="text" name="name" required value="{{ edit_server.name }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">IP 地址 *</label>
+                <input class="form-input" type="text" name="ip" required value="{{ edit_server.ip }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">用户名 *</label>
+                <input class="form-input" type="text" name="username" required value="{{ edit_server.username }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">密码 *</label>
+                <input class="form-input" type="password" name="password" required value="{{ edit_server.password }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">日志路径 *</label>
+                <input class="form-input" type="text" name="log_path" required value="{{ edit_server.log_path }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">文件过滤</label>
+                <input class="form-input" type="text" name="file_filter" value="{{ edit_server.file_filter }}" placeholder="留空则不过滤">
+            </div>
+        </div>
+        <div class="btn-group mt-16">
+            <button type="submit" class="btn btn-primary">保存修改</button>
+            <button type="button" class="btn btn-secondary" hx-get="/api/servers" hx-target="#server-table-block" hx-swap="outerHTML">取消</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+{% endblock %}
