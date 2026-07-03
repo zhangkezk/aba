@@ -15,8 +15,9 @@ router = APIRouter(tags=["servers"])
 # ── Pages ───────────────────────────────────────────────────────────────
 
 @router.get("/servers", response_class=HTMLResponse)
-async def servers_page(request: Request):
-    return render("servers/list.html", {"request": request, "active_page": "servers"})
+async def servers_page(request: Request, db=Depends(get_db)):
+    servers = await list_servers(db)
+    return render("servers/list.html", {"request": request, "servers": servers, "active_page": "servers"})
 
 
 @router.get("/api/servers/import/page", response_class=HTMLResponse)

@@ -86,13 +86,14 @@ async def detect_changed_files(
     path = shlex.quote(log_path.rstrip("/"))
 
     # ── Build find command: get ALL files with mtime ──
-    # We need the full timeline for active-period computation.
-    # file_filter is applied at output time, not at collection time.
-    cmd = f"find {path} -type f -printf '\\x25T@ %p\\n'"
-
-    # Actually use literal format string. The '%T@ %p\n' format needs to be
-    # escaped properly in the shell. Using printf's escape:
-    cmd = f"find {path} -type f -printf '%T@ %p\\n'"
+    # Use stat for portability (find -printf is GNU-only and can break on
+    # some servers; stat is available on virtually all modern Unixes).
+    # The pipeline: find lists paths, xargs runs stat to get epoch + path.
+    cmd = (
+        f"find {path} -type f -print0 2>/dev/null | "
+        f"xargs -0 stat -c '%Y %n' 2>/dev/null"
+        f" || find {path} -type f -exec stat -c '%Y %n' {{}} \\; 2>/dev/null"
+    )
 
     ssh_result = await ssh_manager.execute_command(
         host=host, username=username, password=password, command=cmd,
@@ -103,6 +104,7 @@ async def detect_changed_files(
         return result
 
     # ── Parse find output ──
+    log_path_raw = log_path.rstrip("/")
     all_files: list[dict] = []
     for line in ssh_result.data.strip().split("\n"):
         line = line.strip()
@@ -114,7 +116,29 @@ async def detect_changed_files(
         try:
             epoch = float(parts[0])
             filepath = parts[1]
+
+            # Skip entries that don't look like real file paths
+            if not filepath.startswith(log_path_raw):
+                logger.debug(f"Skipping path outside log dir: {filepath}")
+                continue
+            if not filepath.startswith("/"):
+                logger.debug(f"Skipping non-absolute path: {filepath}")
+                continue
+
             filename = filepath.split("/")[-1] if "/" in filepath else filepath
+
+            # Skip entries whose "filename" looks like an ls -l permission string
+            # e.g. "-rw-r-----", "drwxr-xr-x"
+            if (len(filename) == 10 and filename[0] in ("-", "d", "l", "c", "b", "p", "s")
+                    and all(c in "-rwxstTlLbcdp" for c in filename)):
+                logger.warning(f"Skipping ls-l permission string parsed as filename: {filename}")
+                continue
+
+            # Validate epoch is reasonable (after year 2000, before year 2100)
+            if epoch < 946684800:  # 2000-01-01 00:00:00 UTC
+                logger.debug(f"Skipping file with old epoch ({epoch}): {filename}")
+                continue
+
             mtime = datetime.fromtimestamp(epoch)
             base = get_base_name(filename)
             file_date = extract_date_from_filename(filename)

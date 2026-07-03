@@ -1,15 +1,16 @@
 {# Query results fragment — replaces #results-area #}
+{% if results is defined and results %}
 <div>
     <div class="flex-between mb-16">
         <div>
-            <strong>查询结果</strong>
-            <span class="text-sm text-muted ml-8">
+            <strong style="font-size: 0.95rem; font-weight: 600;">查询结果</strong>
+            <span class="text-sm text-muted ml-12">
                 时间范围: {{ start_time }} ~ {{ end_time }} | 共 {{ results|length }} 台服务器
             </span>
         </div>
-        <div>
-            <button class="btn btn-secondary btn-sm" onclick="selectAllFiles(true)">全选</button>
-            <button class="btn btn-secondary btn-sm" onclick="selectAllFiles(false)">取消全选</button>
+        <div class="btn-group">
+            <button class="btn btn-ghost btn-sm" onclick="selectAllFiles(true)">全选文件</button>
+            <button class="btn btn-ghost btn-sm" onclick="selectAllFiles(false)">取消全选</button>
         </div>
     </div>
 
@@ -17,7 +18,7 @@
     {% for r in results %}
     <div class="server-result">
         <div class="server-result-header">
-            <span>
+            <span style="display:flex; align-items:center;">
                 {% if not r.success %}
                 <span class="status-dot error"></span>
                 {% elif r.no_matches %}
@@ -38,11 +39,21 @@
         <div class="server-result-body">
             {% if not r.success %}
             <div class="alert alert-error">
-                ❌ {{ r.error }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="flex-shrink:0; margin-top:1px;">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="15" y1="9" x2="9" y2="15"/>
+                    <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                {{ r.error }}
             </div>
             {% elif r.no_matches %}
             <div class="alert alert-warning">
-                ⚠️ 没有符合条件的日志文件
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="flex-shrink:0; margin-top:1px;">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                没有符合条件的日志文件
             </div>
             {% if r.last10_output %}
             <p class="text-sm text-muted" style="margin-top: 8px; margin-bottom: 4px;">日志目录下最近的文件：</p>
@@ -58,7 +69,7 @@
                         data-server-ip="{{ r.server_ip }}"
                         data-file-path="{{ f }}">
                     <span>{{ f.split('/')[-1] }}</span>
-                    <span class="text-sm text-muted" style="margin-left: auto;">{{ f }}</span>
+                    <span class="text-xs text-muted" style="margin-left: auto;">{{ f }}</span>
                 </li>
                 {% endfor %}
             </ul>
@@ -77,7 +88,12 @@
         <input type="hidden" name="selections_json" id="selections-json" value="">
         <button type="button" class="btn btn-primary" style="margin-top: 16px;"
             onclick="collectAndDownload();">
-            📥 下载勾选的文件
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            下载勾选的文件
         </button>
     </form>
     <div id="download-area" style="margin-top: 16px;"></div>
@@ -85,11 +101,10 @@
 
 <script>
 function selectAllFiles(select) {
-    document.querySelectorAll('.file-check').forEach(cb => cb.checked = select);
+    document.querySelectorAll('.file-check').forEach(function(cb) { cb.checked = select; });
 }
 
 function collectAndDownload() {
-    // Collect checked files
     var checked = document.querySelectorAll('.file-check:checked');
     var selections = [];
 
@@ -107,8 +122,14 @@ function collectAndDownload() {
         return;
     }
 
-    // Populate hidden field and trigger HTMX submit
     document.getElementById('selections-json').value = JSON.stringify(selections);
     htmx.trigger('#download-form', 'submit');
 }
 </script>
+
+{% else %}
+{# Empty state — shown on initial page load #}
+<div class="empty-state" style="padding: 32px 20px;">
+    <p class="text-muted" style="font-size: 0.9rem;">勾选服务器并选择时间范围后，点击「开始查询日志」查看结果</p>
+</div>
+{% endif %}

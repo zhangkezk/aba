@@ -1,9 +1,11 @@
-{# Placeholder — download selection is handled in query/results.html #}
 {% extends "base.html" %}
 {% block title %}下载任务 - 日志下载助手{% endblock %}
 
 {% block content %}
-<h1 style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">下载任务</h1>
+<div class="page-header">
+    <h1>下载任务</h1>
+    <p>查看日志文件下载进度，下载完成后可保存到本地</p>
+</div>
 <div id="download-tasks">
     {% include "download/progress.html" %}
 </div>

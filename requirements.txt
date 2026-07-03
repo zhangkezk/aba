@@ -5,3 +5,9 @@ asyncssh
 aiosqlite
 python-multipart
 aiofiles
+python-docx
+beautifulsoup4
+playwright
+plotly
+pandas
+xlsxwriter

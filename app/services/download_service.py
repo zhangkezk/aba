@@ -127,9 +127,24 @@ class DownloadManager:
                 task.status = "running"
 
                 # Build tar command: cd to log_path, tar specific files to stdout
+                # Filter out entries that look like ls -l output (start with '-', 'd', 'l', etc.)
+                # and use -- to prevent tar from misinterpreting filenames as options
                 log_path = shlex.quote(server["log_path"].rstrip("/"))
-                files_arg = " ".join(shlex.quote(f.split("/")[-1]) for f in file_paths)
-                cmd = f"cd {log_path} && tar -czf - {files_arg}"
+                safe_files = []
+                for f in file_paths:
+                    basename = f.split("/")[-1]
+                    # Skip entries that look like ls -l permission strings
+                    if basename.startswith("-") and len(basename) == 10:
+                        logger.warning(f"Skipping likely permission string: {basename}")
+                        continue
+                    safe_files.append(basename)
+                if not safe_files:
+                    task.status = "failed"
+                    task.error = "没有有效的文件名（所有文件路径都被过滤）"
+                    return
+                files_arg = " ".join(shlex.quote(f) for f in safe_files)
+                cmd = f"cd {log_path} && tar -czf - -- {files_arg}"
+                logger.info(f"Download from {server['name']}: tar {len(safe_files)} files")
 
                 try:
                     async with asyncssh.connect(
@@ -139,39 +154,72 @@ class DownloadManager:
                         known_hosts=None,
                         connect_timeout=config.SSH_TIMEOUT,
                     ) as conn:
-                        proc = await conn.create_process(cmd)
+                        proc = await conn.create_process(cmd, encoding=None)
 
+                        # Read from stdout until EOF (don't rely on at_eof() —
+                        # it has a race condition with fast-exiting processes)
                         async with aiofiles.open(task.file_path, "wb") as f:
-                            while not proc.stdout.at_eof():
-                                data = await proc.stdout.read(65536)
-                                if data:
-                                    await f.write(data)
-                                    task.progress += len(data)
+                            while True:
+                                try:
+                                    data = await asyncio.wait_for(
+                                        proc.stdout.read(65536),
+                                        timeout=config.SSH_COMMAND_TIMEOUT,
+                                    )
+                                except asyncio.TimeoutError:
+                                    raise asyncssh.TimeoutError("stdout read timed out")
+                                if not data:
+                                    break
+                                await f.write(data)
+                                task.progress += len(data)
 
                         await proc.wait()
 
-                    if os.path.exists(task.file_path) and os.path.getsize(task.file_path) > 0:
+                    # Check output: proc.returncode is an int (exit status), safer than wait() return
+                    file_exists = os.path.exists(task.file_path)
+                    file_size = os.path.getsize(task.file_path) if file_exists else 0
+                    logger.info(
+                        f"Download {server['name']}: returncode={proc.returncode}, "
+                        f"file_size={file_size}"
+                    )
+
+                    if proc.returncode is not None and proc.returncode != 0:
+                        task.status = "failed"
+                        task.error = f"远程 tar 命令失败 (exit code: {proc.returncode})"
+                    elif file_size > 0:
                         task.status = "completed"
                     else:
                         task.status = "failed"
                         task.error = "下载的文件为空"
 
-                except asyncssh.AuthenticationError:
+                except (asyncssh.PermissionDenied, asyncssh.PasswordChangeRequired,
+                        asyncssh.IllegalUserName):
                     task.status = "failed"
                     task.error = "SSH 认证失败"
-                except asyncio.TimeoutError:
+                    logger.warning(f"SSH auth failed for {server['name']} ({server['ip']})")
+                except asyncssh.TimeoutError:
                     task.status = "failed"
                     task.error = "SSH 操作超时"
-                except asyncssh.ConnectionError as e:
+                    logger.warning(f"SSH timeout for {server['name']} ({server['ip']})")
+                except asyncssh.ProcessError as e:
                     task.status = "failed"
-                    task.error = f"SSH 连接失败: {e}"
+                    task.error = f"远程命令执行失败: {e}"
+                    logger.warning(f"Remote command failed for {server['name']}: {e}")
+                except asyncssh.ChannelOpenError as e:
+                    task.status = "failed"
+                    task.error = f"SSH 通道打开失败: {e}"
+                    logger.warning(f"SSH channel open failed for {server['name']}: {e}")
+                except asyncssh.DisconnectError as e:
+                    task.status = "failed"
+                    task.error = f"SSH 连接断开: {e}"
+                    logger.warning(f"SSH disconnected for {server['name']} ({server['ip']}): {e}")
                 except OSError as e:
                     task.status = "failed"
                     task.error = f"网络错误: {e}"
+                    logger.warning(f"Network error for {server['name']} ({server['ip']}): {e}")
                 except Exception as e:
                     task.status = "failed"
                     task.error = f"下载失败: {e}"
-                    logger.exception(f"Download error for {server['name']}")
+                    logger.exception(f"Download error for {server['name']} ({server['ip']})")
 
         # Start download in background
         asyncio.create_task(_download())

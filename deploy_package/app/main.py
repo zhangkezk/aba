@@ -1,6 +1,8 @@
 """FastAPI application entry point."""
 
+import logging
 import os
+import sys
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -10,6 +12,14 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import config
 from app.database import init_db
+
+# Configure root logger: always output to stderr so errors are visible
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    stream=sys.stderr,
+)
 
 
 templates = Jinja2Templates(directory="app/templates")

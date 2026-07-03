@@ -7,35 +7,57 @@
     <link rel="stylesheet" href="/static/css/style.css">
     <script src="/static/js/htmx.min.js"></script>
     <script>
-        // Enable script execution in HTMX-swapped content
         htmx.config.allowScriptTags = true;
     </script>
 </head>
 <body>
-    <nav class="navbar">
-        <a href="/" class="navbar-brand">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14 2 14 8 20 8"/>
-                <line x1="16" y1="13" x2="8" y2="13"/>
-                <line x1="16" y1="17" x2="8" y2="17"/>
-                <polyline points="10 9 9 9 8 9"/>
-            </svg>
-            日志下载助手
-        </a>
-        <div class="navbar-links">
-            <a href="/servers" {% if active_page == 'servers' %}class="active"{% endif %}>服务器管理</a>
-            <a href="/query" {% if active_page == 'query' %}class="active"{% endif %}>日志查询</a>
-            <a href="/download" {% if active_page == 'download' %}class="active"{% endif %}>下载任务</a>
-        </div>
-    </nav>
+    <div class="app-layout">
+        {# ── Sidebar ── #}
+        <aside class="sidebar">
+            <a href="/" class="sidebar-brand" style="text-decoration:none; color:inherit;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <span>日志下载助手</span>
+            </a>
 
-    <main id="content" class="container">
-        {% block content %}{% endblock %}
-    </main>
+            <nav class="sidebar-nav">
+                <a href="/servers" {% if active_page == 'servers' %}class="active"{% endif %}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="8" rx="2"/>
+                        <rect x="2" y="14" width="20" height="8" rx="2"/>
+                        <circle cx="6" cy="6" r="1" fill="currentColor"/>
+                        <circle cx="6" cy="18" r="1" fill="currentColor"/>
+                    </svg>
+                    服务器管理
+                </a>
+                <a href="/query" {% if active_page == 'query' %}class="active"{% endif %}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    日志查询
+                </a>
+                <a href="/download" {% if active_page == 'download' %}class="active"{% endif %}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    下载任务
+                </a>
+            </nav>
 
-    <footer class="footer">
-        Log Download Assistant &copy; 2026
-    </footer>
+            <div class="sidebar-footer">v1.0</div>
+        </aside>
+
+        {# ── Main Content ── #}
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
 </body>
 </html>

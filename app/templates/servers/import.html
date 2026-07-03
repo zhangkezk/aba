@@ -2,19 +2,28 @@
 {% block title %}CSV 导入 - 日志下载助手{% endblock %}
 
 {% block content %}
-<h1 style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">CSV 批量导入服务器</h1>
+<div class="page-header">
+    <h1>CSV 批量导入</h1>
+    <p>通过 CSV 文件一次性导入多台服务器配置</p>
+</div>
 
 <div class="card">
     <div class="card-header">
         <span>上传 CSV 文件</span>
-        <a href="/servers" class="btn btn-secondary btn-sm">← 返回服务器列表</a>
+        <a href="/servers" class="btn btn-ghost btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                <line x1="19" y1="12" x2="5" y2="12"/>
+                <polyline points="12 19 5 12 12 5"/>
+            </svg>
+            返回服务器列表
+        </a>
     </div>
 
-    <div style="margin-bottom: 20px; padding: 16px; background: var(--color-primary-light); border-radius: var(--radius);">
-        <h4 style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--color-primary);">CSV 格式说明</h4>
+    <div style="margin-bottom: 20px; padding: 18px; background: var(--color-primary-light); border-radius: var(--radius);">
+        <h4 style="font-size: 0.88rem; font-weight: 550; margin-bottom: 10px; color: var(--color-primary);">CSV 格式说明</h4>
         <p class="text-sm text-muted" style="margin-bottom: 8px;">
             支持以下列名（不区分大小写，顺序不限）：<br>
-            <code>name, ip, username, password, log_path, file_filter</code>
+            <code style="background: var(--color-primary-subtle); padding: 1px 6px; border-radius: 4px; font-size: 0.8rem;">name, ip, username, password, log_path, file_filter</code>
         </p>
         <p class="text-sm text-muted" style="margin-bottom: 4px;">
             <strong>name</strong>（必填）、<strong>ip</strong>（必填）、<strong>username</strong>（必填）、<strong>password</strong>（必填）、<strong>log_path</strong>（必填）、<strong>file_filter</strong>（选填）
@@ -38,6 +47,11 @@
         </div>
         <button type="submit" class="btn btn-primary">
             <span class="htmx-indicator spinner"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
             开始导入
         </button>
     </form>

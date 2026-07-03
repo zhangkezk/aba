@@ -69,12 +69,17 @@ class SSHManager:
                         result.error = stderr.strip()
                     result.data = stdout.strip()
                     result.success = True
-            except asyncssh.AuthenticationError:
+            except (asyncssh.PermissionDenied, asyncssh.PasswordChangeRequired,
+                    asyncssh.IllegalUserName):
                 result.error = "SSH 认证失败，请检查用户名和密码"
-            except asyncio.TimeoutError:
+            except asyncssh.TimeoutError:
                 result.error = f"SSH 操作超时（{timeout}秒）"
-            except asyncssh.ConnectionError as e:
-                result.error = f"SSH 连接失败: {e}"
+            except asyncssh.ProcessError as e:
+                result.error = f"远程命令执行失败: {e}"
+            except asyncssh.ChannelOpenError as e:
+                result.error = f"SSH 通道打开失败: {e}"
+            except asyncssh.DisconnectError as e:
+                result.error = f"SSH 连接断开: {e}"
             except OSError as e:
                 result.error = f"网络错误: {e}"
             except Exception as e:

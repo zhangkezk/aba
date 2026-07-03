@@ -2,52 +2,72 @@
 {% block title %}首页 - 日志下载助手{% endblock %}
 
 {% block content %}
-<div style="text-align:center; padding: 40px 0 20px;">
-    <h1 style="font-size: 28px; font-weight: 700; color: var(--color-text); margin-bottom: 8px;">
-        日志下载助手
-    </h1>
-    <p style="color: var(--color-text-secondary); font-size: 15px;">
-        快速查询远程服务器日志变更，一键打包下载
-    </p>
+<div class="home-hero">
+    <h1>日志下载助手</h1>
+    <p>快速查询远程服务器日志变更，一键打包下载</p>
 </div>
 
 <div class="home-cards">
     <a href="/servers" class="home-card">
-        <div class="home-card-icon">🖥️</div>
+        <div class="home-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="8" rx="2"/>
+                <rect x="2" y="14" width="20" height="8" rx="2"/>
+                <circle cx="6" cy="6" r="1" fill="currentColor"/>
+                <circle cx="6" cy="18" r="1" fill="currentColor"/>
+            </svg>
+        </div>
         <h3>服务器管理</h3>
         <p>配置远程物理机信息，支持手动添加、编辑、删除及 CSV 批量导入</p>
     </a>
 
     <a href="/query" class="home-card">
-        <div class="home-card-icon">🔍</div>
+        <div class="home-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+        </div>
         <h3>日志查询</h3>
         <p>选择时间范围，自动检测内容有变更的日志文件，支持多台服务器并发查询</p>
     </a>
 
     <a href="/download" class="home-card">
-        <div class="home-card-icon">📥</div>
+        <div class="home-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+        </div>
         <h3>下载任务</h3>
         <p>勾选需要的日志文件，一键打包下载，查看下载进度</p>
     </a>
 </div>
 
-<div style="margin-top: 40px; padding: 24px; background: var(--color-primary-light); border-radius: var(--radius);">
-    <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--color-primary);">使用流程</h3>
-    <div style="display: flex; gap: 24px; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 180px;">
-            <div style="font-size: 24px; margin-bottom: 4px;">1️⃣</div>
-            <div style="font-weight: 600; font-size: 14px;">配置服务器</div>
-            <div class="text-sm text-muted">添加远程物理机的 SSH 连接信息和日志路径</div>
+<div class="workflow-section">
+    <h3>使用流程</h3>
+    <div class="workflow-steps">
+        <div class="workflow-step">
+            <div class="workflow-step-num">1</div>
+            <div class="workflow-step-body">
+                <h4>配置服务器</h4>
+                <p>添加远程物理机的 SSH 连接信息和日志路径</p>
+            </div>
         </div>
-        <div style="flex: 1; min-width: 180px;">
-            <div style="font-size: 24px; margin-bottom: 4px;">2️⃣</div>
-            <div style="font-weight: 600; font-size: 14px;">查询日志</div>
-            <div class="text-sm text-muted">选择时间范围，系统自动检测有变更的日志文件</div>
+        <div class="workflow-step">
+            <div class="workflow-step-num">2</div>
+            <div class="workflow-step-body">
+                <h4>查询日志</h4>
+                <p>选择时间范围，系统自动检测有变更的日志文件</p>
+            </div>
         </div>
-        <div style="flex: 1; min-width: 180px;">
-            <div style="font-size: 24px; margin-bottom: 4px;">3️⃣</div>
-            <div style="font-weight: 600; font-size: 14px;">打包下载</div>
-            <div class="text-sm text-muted">勾选文件，一键打包为 tar.gz 下载到本地</div>
+        <div class="workflow-step">
+            <div class="workflow-step-num">3</div>
+            <div class="workflow-step-body">
+                <h4>打包下载</h4>
+                <p>勾选文件，一键打包为 tar.gz 下载到本地</p>
+            </div>
         </div>
     </div>
 </div>

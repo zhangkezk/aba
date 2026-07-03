@@ -1,6 +1,8 @@
 """FastAPI application entry point."""
 
+import logging
 import os
+import sys
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -10,6 +12,14 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import config
 from app.database import init_db
+
+# Configure root logger: always output to stderr so errors are visible
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    stream=sys.stderr,
+)
 
 
 templates = Jinja2Templates(directory="app/templates")
@@ -28,6 +38,7 @@ def render(name: str, context: dict = None, status_code: int = 200, block: str =
         context = {}
 
     template = templates.get_template(name)
+
 
     if block and block in template.blocks:
         # Render only the named block (HTMX fragment)
@@ -62,6 +73,8 @@ async def index(request: Request):
 
 # ── Import routers ──
 from app.routers import servers, query, download
+from app.tools.router import router as tools_router
 app.include_router(servers.router)
 app.include_router(query.router)
 app.include_router(download.router)
+app.include_router(tools_router)

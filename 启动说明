@@ -1,0 +1,31 @@
+ABA 项目启动方式
+
+这是一个 FastAPI 应用，启动步骤如下：
+
+1. 激活虚拟环境
+
+.\.venv\Scripts\Activate.ps1
+
+2. 安装依赖（如果还没安装）
+
+pip install -r requirements.txt
+
+依赖包括：fastapi、uvicorn、jinja2、asyncssh、aiosqlite、python-multipart、aiofiles
+
+3. 启动服务
+
+uvicorn app.main:app --port 8000 --reload
+
+参数说明：
+- app.main:app — 指向 app/main.py 中的 app 实例
+- --port 8000 — 默认端口（app/config.py 中配置为 8000）
+- --reload — 开发模式，代码变更后自动重启
+
+4. 访问
+
+启动后打开浏览器访问 http://localhost:8000 即可看到首页。
+
+---
+简单来说，一行命令就能启动：
+
+uvicorn app.main:app --reload

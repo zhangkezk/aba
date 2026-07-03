@@ -2,30 +2,50 @@
 {% block title %}服务器管理 - 日志下载助手{% endblock %}
 
 {% block content %}
-<h1 style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">服务器管理</h1>
+<div class="page-header">
+    <h1>服务器管理</h1>
+    <p>管理远程服务器的 SSH 连接信息与日志路径配置</p>
+</div>
 
 <div class="card">
     <div class="card-header">
         <span>服务器列表</span>
         <div class="btn-group">
-            <a href="/api/servers/import/page" class="btn btn-secondary btn-sm">📄 CSV 导入</a>
+            <a href="/api/servers/import/page" class="btn btn-secondary btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                CSV 导入
+            </a>
             <button class="btn btn-primary btn-sm" onclick="document.getElementById('add-form').classList.toggle('hidden')">
-                ＋ 添加服务器
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                    <line x1="12" y1="5" x2="12" y2="19"/>
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                添加服务器
             </button>
         </div>
     </div>
 
     {% if import_result %}
     <div class="alert alert-success">
-        ✅ 导入完成：成功 {{ import_result.success }} 条
-        {% if import_result.skipped %}
-        <br>⚠️ 跳过 {{ import_result.skipped|length }} 行：
-        {% for s in import_result.skipped %}{{ s }}{% if not loop.last %}；{% endif %}{% endfor %}
-        {% endif %}
-        {% if import_result.errors %}
-        <br>❌ 错误 {{ import_result.errors|length }} 行：
-        {% for e in import_result.errors %}{{ e }}{% if not loop.last %}；{% endif %}{% endfor %}
-        {% endif %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="flex-shrink:0; margin-top:1px;">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <div>
+            导入完成：成功 {{ import_result.success }} 条
+            {% if import_result.skipped %}
+            <br>跳过 {{ import_result.skipped|length }} 行：
+            {% for s in import_result.skipped %}{{ s }}{% if not loop.last %}；{% endif %}{% endfor %}
+            {% endif %}
+            {% if import_result.errors %}
+            <br>错误 {{ import_result.errors|length }} 行：
+            {% for e in import_result.errors %}{{ e }}{% if not loop.last %}；{% endif %}{% endfor %}
+            {% endif %}
+        </div>
     </div>
     {% endif %}
 
@@ -59,8 +79,8 @@
                 </div>
             </div>
             <div class="btn-group mt-16">
-                <button type="submit" class="btn btn-primary">保存</button>
-                <button type="button" class="btn btn-secondary" onclick="document.getElementById('add-form').classList.add('hidden')">取消</button>
+                <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('add-form').classList.add('hidden')">取消</button>
             </div>
         </form>
     </div>
@@ -75,25 +95,33 @@
             <table>
                 <thead>
                     <tr>
-                        <th>ID</th>
+                        <th style="width:50px;">ID</th>
                         <th>名称</th>
                         <th>IP 地址</th>
                         <th>用户名</th>
                         <th>日志路径</th>
                         <th>文件过滤</th>
-                        <th>操作</th>
+                        <th style="width:140px;">操作</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% if servers %}
                     {% for s in servers %}
                     <tr>
-                        <td>{{ s.id }}</td>
+                        <td style="color: var(--color-text-tertiary);">{{ s.id }}</td>
                         <td><strong>{{ s.name }}</strong></td>
-                        <td>{{ s.ip }}</td>
+                        <td><span class="font-mono text-sm">{{ s.ip }}</span></td>
                         <td>{{ s.username }}</td>
-                        <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="{{ s.log_path }}">{{ s.log_path }}</td>
-                        <td>{{ s.file_filter or '—' }}</td>
+                        <td style="max-width:200px;" class="truncate" title="{{ s.log_path }}">
+                            <span class="font-mono text-sm">{{ s.log_path }}</span>
+                        </td>
+                        <td>
+                            {% if s.file_filter %}
+                            <span class="tag">{{ s.file_filter }}</span>
+                            {% else %}
+                            <span class="text-muted text-sm">—</span>
+                            {% endif %}
+                        </td>
                         <td>
                             <div class="btn-group">
                                 <button class="btn btn-secondary btn-sm"
@@ -115,8 +143,17 @@
                     {% endfor %}
                     {% else %}
                     <tr>
-                        <td colspan="7" style="text-align:center; padding: 40px; color: var(--color-text-secondary);">
-                            暂无服务器，请点击"添加服务器"按钮添加
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="40" height="40" style="opacity:0.4;">
+                                        <rect x="2" y="2" width="20" height="8" rx="2"/>
+                                        <rect x="2" y="14" width="20" height="8" rx="2"/>
+                                    </svg>
+                                </div>
+                                <p>暂无服务器</p>
+                                <p class="text-sm">点击上方「添加服务器」按钮开始配置</p>
+                            </div>
                         </td>
                     </tr>
                     {% endif %}
@@ -160,8 +197,8 @@
             </div>
         </div>
         <div class="btn-group mt-16">
-            <button type="submit" class="btn btn-primary">保存修改</button>
-            <button type="button" class="btn btn-secondary" hx-get="/api/servers" hx-target="#server-table-block" hx-swap="outerHTML">取消</button>
+            <button type="submit" class="btn btn-primary btn-sm">保存修改</button>
+            <button type="button" class="btn btn-secondary btn-sm" hx-get="/api/servers" hx-target="#server-table-block" hx-swap="outerHTML">取消</button>
         </div>
     </form>
 </div>

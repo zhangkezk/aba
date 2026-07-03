@@ -3,10 +3,19 @@
 import csv
 import io
 
-from fastapi import APIRouter, Depends, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, Form, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse
 
-from app.database import create_server, delete_server, get_db, get_server, list_servers, update_server
+from app.database import (
+    create_server,
+    delete_server,
+    delete_servers_batch,
+    get_db,
+    get_server,
+    list_servers,
+    search_servers,
+    update_server,
+)
 from app.main import render
 
 router = APIRouter(tags=["servers"])
@@ -15,8 +24,25 @@ router = APIRouter(tags=["servers"])
 # ── Pages ───────────────────────────────────────────────────────────────
 
 @router.get("/servers", response_class=HTMLResponse)
-async def servers_page(request: Request):
-    return render("servers/list.html", {"request": request, "active_page": "servers"})
+async def servers_page(
+    request: Request,
+    q: str = Query(default=""),
+    page: int = Query(default=1, ge=1),
+    db=Depends(get_db),
+):
+    servers, total, total_pages = await search_servers(db, query=q, page=page, per_page=10)
+    return render(
+        "servers/list.html",
+        {
+            "request": request,
+            "servers": servers,
+            "total": total,
+            "total_pages": total_pages,
+            "page": page,
+            "query": q,
+            "active_page": "servers",
+        },
+    )
 
 
 @router.get("/api/servers/import/page", response_class=HTMLResponse)
@@ -53,6 +79,32 @@ async def api_create_server(
     servers = await list_servers(db)
     return render(
         "servers/list.html", {"request": request, "servers": servers, "active_page": "servers"},
+        block="server_table_block"
+    )
+
+
+@router.get("/api/servers/search", response_class=HTMLResponse)
+async def api_search_servers(
+    request: Request,
+    q: str = Query(default=""),
+    page: int = Query(default=1, ge=1),
+    db=Depends(get_db),
+):
+    """HTMX endpoint: returns paginated, searchable server list with checkboxes."""
+    servers, total, total_pages = await search_servers(
+        db, query=q, page=page, per_page=10
+    )
+    return render(
+        "servers/list.html",
+        {
+            "request": request,
+            "servers": servers,
+            "total": total,
+            "total_pages": total_pages,
+            "page": page,
+            "query": q,
+            "active_page": "servers",
+        },
         block="server_table_block"
     )
 
@@ -95,6 +147,27 @@ async def api_delete_server(request: Request, server_id: int, db=Depends(get_db)
     servers = await list_servers(db)
     return render(
         "servers/list.html", {"request": request, "servers": servers, "active_page": "servers"},
+        block="server_table_block"
+    )
+
+
+@router.post("/api/servers/batch-delete", response_class=HTMLResponse)
+async def api_batch_delete_servers(
+    request: Request,
+    ids: list[int] = Form(...),
+    db=Depends(get_db),
+):
+    """Delete multiple servers by ID list."""
+    deleted_count = await delete_servers_batch(db, ids)
+    servers = await list_servers(db)
+    return render(
+        "servers/list.html",
+        {
+            "request": request,
+            "servers": servers,
+            "active_page": "servers",
+            "batch_delete_result": deleted_count,
+        },
         block="server_table_block"
     )
 

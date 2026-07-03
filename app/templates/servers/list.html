@@ -2,30 +2,60 @@
 {% block title %}服务器管理 - 日志下载助手{% endblock %}
 
 {% block content %}
-<h1 style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">服务器管理</h1>
+<div class="page-header">
+    <h1>服务器管理</h1>
+    <p>管理远程服务器的 SSH 连接信息与日志路径配置</p>
+</div>
 
 <div class="card">
     <div class="card-header">
         <span>服务器列表</span>
         <div class="btn-group">
-            <a href="/api/servers/import/page" class="btn btn-secondary btn-sm">📄 CSV 导入</a>
+            <a href="/api/servers/import/page" class="btn btn-secondary btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                CSV 导入
+            </a>
             <button class="btn btn-primary btn-sm" onclick="document.getElementById('add-form').classList.toggle('hidden')">
-                ＋ 添加服务器
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                    <line x1="12" y1="5" x2="12" y2="19"/>
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                添加服务器
             </button>
         </div>
     </div>
 
     {% if import_result %}
     <div class="alert alert-success">
-        ✅ 导入完成：成功 {{ import_result.success }} 条
-        {% if import_result.skipped %}
-        <br>⚠️ 跳过 {{ import_result.skipped|length }} 行：
-        {% for s in import_result.skipped %}{{ s }}{% if not loop.last %}；{% endif %}{% endfor %}
-        {% endif %}
-        {% if import_result.errors %}
-        <br>❌ 错误 {{ import_result.errors|length }} 行：
-        {% for e in import_result.errors %}{{ e }}{% if not loop.last %}；{% endif %}{% endfor %}
-        {% endif %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="flex-shrink:0; margin-top:1px;">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <div>
+            导入完成：成功 {{ import_result.success }} 条
+            {% if import_result.skipped %}
+            <br>跳过 {{ import_result.skipped|length }} 行：
+            {% for s in import_result.skipped %}{{ s }}{% if not loop.last %}；{% endif %}{% endfor %}
+            {% endif %}
+            {% if import_result.errors %}
+            <br>错误 {{ import_result.errors|length }} 行：
+            {% for e in import_result.errors %}{{ e }}{% if not loop.last %}；{% endif %}{% endfor %}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if batch_delete_result is defined %}
+    <div class="alert alert-success">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="flex-shrink:0; margin-top:1px;">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <div>已成功删除 {{ batch_delete_result }} 台服务器</div>
     </div>
     {% endif %}
 
@@ -59,8 +89,8 @@
                 </div>
             </div>
             <div class="btn-group mt-16">
-                <button type="submit" class="btn btn-primary">保存</button>
-                <button type="button" class="btn btn-secondary" onclick="document.getElementById('add-form').classList.add('hidden')">取消</button>
+                <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('add-form').classList.add('hidden')">取消</button>
             </div>
         </form>
     </div>
@@ -68,64 +98,275 @@
     {# Edit form placeholder #}
     <div id="edit-form-block"></div>
 
-    {# Table #}
+    {# Table block (HTMX target) #}
     <div id="server-table-block">
         {% block server_table_block %}
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>名称</th>
-                        <th>IP 地址</th>
-                        <th>用户名</th>
-                        <th>日志路径</th>
-                        <th>文件过滤</th>
-                        <th>操作</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% if servers %}
-                    {% for s in servers %}
-                    <tr>
-                        <td>{{ s.id }}</td>
-                        <td><strong>{{ s.name }}</strong></td>
-                        <td>{{ s.ip }}</td>
-                        <td>{{ s.username }}</td>
-                        <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="{{ s.log_path }}">{{ s.log_path }}</td>
-                        <td>{{ s.file_filter or '—' }}</td>
-                        <td>
-                            <div class="btn-group">
-                                <button class="btn btn-secondary btn-sm"
-                                    hx-get="/api/servers/{{ s.id }}"
-                                    hx-target="#edit-form-block"
-                                    hx-swap="innerHTML">
-                                    编辑
-                                </button>
-                                <button class="btn btn-danger btn-sm"
-                                    hx-delete="/api/servers/{{ s.id }}"
-                                    hx-target="#server-table-block"
-                                    hx-swap="outerHTML"
-                                    hx-confirm="确定要删除服务器「{{ s.name }}」吗？">
-                                    删除
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    {% else %}
-                    <tr>
-                        <td colspan="7" style="text-align:center; padding: 40px; color: var(--color-text-secondary);">
-                            暂无服务器，请点击"添加服务器"按钮添加
-                        </td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
+
+        {# Search bar #}
+        <div class="server-search mb-16">
+            <div class="server-search-input-wrap" style="position:relative; flex:1;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" class="server-search-icon">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                    type="text"
+                    class="form-input"
+                    id="server-search-input"
+                    name="q"
+                    value="{{ query }}"
+                    placeholder="搜索名称 / IP / 用户名 / 路径 / 文件过滤..."
+                    style="padding-left:38px;"
+                    autocomplete="off"
+                    hx-get="/api/servers/search"
+                    hx-target="#server-table-block"
+                    hx-swap="outerHTML"
+                    hx-trigger="keyup changed delay:300ms"
+                    hx-include="#server-search-page"
+                >
+                <input type="hidden" name="page" value="1" id="server-search-page">
+            </div>
+            {% if query %}
+            <button class="btn btn-secondary btn-sm"
+                hx-get="/api/servers/search"
+                hx-target="#server-table-block"
+                hx-swap="outerHTML">
+                清除
+            </button>
+            {% endif %}
         </div>
+
+        {% if servers %}
+        {# Toolbar: select-all + batch delete #}
+        <div class="toolbar">
+            <label class="toolbar-select-all">
+                <input type="checkbox" id="server-select-all"
+                    onchange="onServerSelectAll(this)">
+                <span>全选当前页</span>
+            </label>
+            <span class="toolbar-info">
+                已选 <strong id="server-selected-count">0</strong> 台 |
+                共 <strong>{{ total | default(servers | length) }}</strong> 台
+                {% if query %}<span class="text-muted"> — 搜索 "{{ query }}"</span>{% endif %}
+            </span>
+            <button class="btn btn-danger btn-sm" id="batch-delete-btn"
+                style="margin-left:auto; display:none;"
+                onclick="batchDeleteServers()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    <line x1="10" y1="11" x2="10" y2="17"/>
+                    <line x1="14" y1="11" x2="14" y2="17"/>
+                </svg>
+                删除选中
+            </button>
+        </div>
+
+        {# Server list #}
+        <div class="server-result-list">
+            {% for s in servers %}
+            <div class="server-result-row" style="cursor:default;">
+                <input type="checkbox" class="server-check-item"
+                    value="{{ s.id }}"
+                    onchange="onServerCheck(this)">
+                <div class="server-row-info">
+                    <div class="server-row-main">
+                        <strong class="server-row-name">{{ s.name }}</strong>
+                        <span class="server-row-ip tag">{{ s.ip }}</span>
+                        <span class="server-row-user text-sm text-muted">{{ s.username }}</span>
+                    </div>
+                    <div class="server-row-meta">
+                        <span class="text-xs text-muted font-mono">{{ s.log_path }}</span>
+                        {% if s.file_filter %}
+                        <span class="tag" style="font-size:0.68rem;">{{ s.file_filter }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="btn-group" style="flex-shrink:0;">
+                    <button class="btn btn-secondary btn-sm"
+                        hx-get="/api/servers/{{ s.id }}"
+                        hx-target="#edit-form-block"
+                        hx-swap="innerHTML">
+                        编辑
+                    </button>
+                    <button class="btn btn-danger btn-sm"
+                        hx-delete="/api/servers/{{ s.id }}"
+                        hx-target="#server-table-block"
+                        hx-swap="outerHTML"
+                        hx-confirm="确定要删除服务器「{{ s.name }}」吗？">
+                        删除
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {# Pagination #}
+        {% if total_pages is defined and total_pages > 1 %}
+        <div class="pagination">
+            <button class="pagination-btn"
+                {% if page <= 1 %}disabled{% endif %}
+                hx-get="/api/servers/search?q={{ query }}&page={{ page - 1 }}"
+                hx-target="#server-table-block"
+                hx-swap="outerHTML"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                上一页
+            </button>
+
+            {% set start_page = [1, page - 2] | max %}
+            {% set end_page = [total_pages, page + 2] | min %}
+            {% if end_page - start_page < 4 %}
+                {% if start_page == 1 %}
+                    {% set end_page = [total_pages, 5] | min %}
+                {% else %}
+                    {% set start_page = [1, total_pages - 4] | max %}
+                {% endif %}
+            {% endif %}
+            {% for p in range(start_page, end_page + 1) %}
+            <button class="pagination-btn pagination-num {% if p == page %}active{% endif %}"
+                hx-get="/api/servers/search?q={{ query }}&page={{ p }}"
+                hx-target="#server-table-block"
+                hx-swap="outerHTML"
+            >{{ p }}</button>
+            {% endfor %}
+
+            <button class="pagination-btn"
+                {% if page >= total_pages %}disabled{% endif %}
+                hx-get="/api/servers/search?q={{ query }}&page={{ page + 1 }}"
+                hx-target="#server-table-block"
+                hx-swap="outerHTML"
+            >
+                下一页
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                    <polyline points="9 18 15 12 9 6"/>
+                </svg>
+            </button>
+        </div>
+        {% endif %}
+
+        {% else %}
+        {# Empty state #}
+        <div class="empty-state" style="padding: 24px;">
+            {% if query %}
+            <p class="text-muted">未找到匹配 "{{ query }}" 的服务器</p>
+            <button class="btn btn-secondary btn-sm mt-12"
+                hx-get="/api/servers/search"
+                hx-target="#server-table-block"
+                hx-swap="outerHTML">
+                清除搜索
+            </button>
+            {% else %}
+            <div class="empty-state-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="40" height="40" style="opacity:0.4;">
+                    <rect x="2" y="2" width="20" height="8" rx="2"/>
+                    <rect x="2" y="14" width="20" height="8" rx="2"/>
+                </svg>
+            </div>
+            <p>暂无服务器</p>
+            <p class="text-sm">点击上方「添加服务器」按钮开始配置</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
         {% endblock %}
     </div>
 </div>
+
+{# Batch delete hidden form #}
+<form id="batch-delete-form" style="display:none;"
+    hx-post="/api/servers/batch-delete"
+    hx-target="#server-table-block"
+    hx-swap="outerHTML">
+    <input type="hidden" name="ids" id="batch-delete-ids">
+</form>
+
+<script>
+(function() {
+    // Track selected server IDs across pages
+    var selectedIds = {};
+
+    window.onServerSelectAll = function(el) {
+        var checkboxes = document.querySelectorAll('.server-check-item');
+        checkboxes.forEach(function(cb) {
+            cb.checked = el.checked;
+            if (el.checked) {
+                selectedIds[cb.value] = true;
+            } else {
+                delete selectedIds[cb.value];
+            }
+        });
+        updateSelectedUI();
+    };
+
+    window.onServerCheck = function(el) {
+        if (el.checked) {
+            selectedIds[el.value] = true;
+        } else {
+            delete selectedIds[el.value];
+        }
+        // Sync select-all checkbox
+        var allCheckboxes = document.querySelectorAll('.server-check-item');
+        var allChecked = allCheckboxes.length > 0 && Array.from(allCheckboxes).every(function(cb) { return cb.checked; });
+        var selectAll = document.getElementById('server-select-all');
+        if (selectAll) selectAll.checked = allChecked;
+        updateSelectedUI();
+    };
+
+    function updateSelectedUI() {
+        var count = Object.keys(selectedIds).length;
+        var countEl = document.getElementById('server-selected-count');
+        if (countEl) countEl.textContent = count;
+        var btn = document.getElementById('batch-delete-btn');
+        if (btn) btn.style.display = count > 0 ? 'inline-flex' : 'none';
+    }
+
+    window.batchDeleteServers = function() {
+        var ids = Object.keys(selectedIds);
+        if (ids.length === 0) return;
+        if (!confirm('确定要删除选中的 ' + ids.length + ' 台服务器吗？此操作不可撤销。')) return;
+        document.getElementById('batch-delete-ids').value = ids.join(',');
+        // Re-encode as multiple form fields
+        var form = document.getElementById('batch-delete-form');
+        // Clear existing hidden ids fields except the template one
+        var existingInputs = form.querySelectorAll('input[name="ids"]');
+        existingInputs.forEach(function(inp) { inp.remove(); });
+        ids.forEach(function(id) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'ids';
+            input.value = id;
+            form.appendChild(input);
+        });
+        // Reset selection state
+        selectedIds = {};
+        updateSelectedUI();
+        htmx.trigger(form, 'submit');
+    };
+
+    // After HTMX swap, restore checkbox states from selectedIds
+    document.addEventListener('htmx:afterSettle', function(evt) {
+        var target = evt.detail.target;
+        if (target.id !== 'server-table-block') return;
+        var checkboxes = document.querySelectorAll('.server-check-item');
+        checkboxes.forEach(function(cb) {
+            if (selectedIds[cb.value]) {
+                cb.checked = true;
+            }
+        });
+        // Update select-all state
+        var allCheckboxes = document.querySelectorAll('.server-check-item');
+        var allChecked = allCheckboxes.length > 0 && Array.from(allCheckboxes).every(function(cb) { return cb.checked; });
+        var selectAll = document.getElementById('server-select-all');
+        if (selectAll) selectAll.checked = allChecked;
+        updateSelectedUI();
+        // Re-execute any inline scripts that HTMX may have stripped
+        // (htmx processes script tags when htmx.config.allowScriptTags is true)
+    });
+})();
+</script>
 {% endblock %}
 
 {# Edit form block template (used by hx-get) #}
@@ -160,8 +401,8 @@
             </div>
         </div>
         <div class="btn-group mt-16">
-            <button type="submit" class="btn btn-primary">保存修改</button>
-            <button type="button" class="btn btn-secondary" hx-get="/api/servers" hx-target="#server-table-block" hx-swap="outerHTML">取消</button>
+            <button type="submit" class="btn btn-primary btn-sm">保存修改</button>
+            <button type="button" class="btn btn-secondary btn-sm" hx-get="/api/servers" hx-target="#server-table-block" hx-swap="outerHTML">取消</button>
         </div>
     </form>
 </div>
